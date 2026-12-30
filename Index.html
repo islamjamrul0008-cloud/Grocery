@@ -234,7 +234,8 @@
     const upiID = document.getElementById('chk-upi')?.value;
     const storeName = 'My Grocery Store';
     const amount = totals.total;
-    const upiLink = `upi://pay?pa=${encodeURIComponent(upiID)}&pn=${encodeURIComponent(storeName)}&am=${amount}&cu=INR`;
+    const upiLink = 'upi://pay?pa=' + encodeURIComponent(upiID) + '&pn=' + encodeURIComponent(storeName) + '&am=' + totals.total + '&cu=INR';
+
     window.location.href = upiLink;
   }
 
