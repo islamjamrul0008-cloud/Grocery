@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hello Ghar — Rider App</title>
+  <style>
+    :root {
+      --primary: #0c831f; --accent: #f8cb46; --warning: #ed6c02; --info: #0288d1;
+      --bg: #f4f6f8; --card: #ffffff; --text: #1c1c1c; --muted: #666666; --border: #e0e0e0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .topbar {
+      position: sticky; top: 0; z-index: 1000; background: #111827; color: #fff;
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); }
+    .view { max-width: 800px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .btn { background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-info { background: var(--info); }
+    .btn-warning { background: var(--warning); }
+    .badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .b-ready { background: #e0e7ff; color: #3730a3; }
+    .b-out { background: #ffedd5; color: #9a3412; }
+    .b-delivered { background: #dcfce7; color: #166534; }
+    .gps-box { background: #eef6ff; border: 1px dashed #0288d1; border-radius: 8px; padding: 10px; font-size: 13px; margin-top: 10px; }
+    #toast { position: fixed; top: 64px; right: 16px; z-index: 2000; background: #111827; color: #fff; padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; display: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">🛵 Hello Ghar Rider</div>
+    <span style="font-size:12px;color:#9ca3af;">Delivery Partner</span>
+  </div>
+  <div id="toast"></div>
+
+  <div class="view">
+    <div class="card">
+      <h3>Delivery Partner Controls</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-info" onclick="shareRiderGPS()">📍 Share My Live GPS</button>
+        <button class="btn btn-outline" onclick="simulateGPS()">Simulate GPS Move</button>
+      </div>
+      <div id="rider-gps-status" class="gps-box">GPS Status: Not shared yet.</div>
+    </div>
+    <div id="rider-orders-list"></div>
+  </div>
+
+  <script>
+    const DB_KEY = 'hello_ghar_v2_db';
+    function loadDB() {
+      const raw = localStorage.getItem(DB_KEY);
+      if (!raw) return { orders: [], riderLocation: { lat: 26.0012, lng: 92.8511 } };
+      return JSON.parse(raw);
+    }
+    function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+    let db = loadDB();
+
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3000); }
+    function statusBadge(s) {
+      const m = {'Ready for Pickup':'b-ready','Out for Delivery':'b-out','Delivered':'b-delivered'};
+      return `<span class="badge ${m[s]||'b-ready'}">${s}</span>`;
+    }
+    function renderRider() {
+      db = loadDB();
+      const gps = db.riderLocation || { lat: 26.0012, lng: 92.8511 };
+      document.getElementById('rider-gps-status').innerHTML = `📍 <strong>Current GPS:</strong> Lat ${gps.lat.toFixed(4)}, Lng ${gps.lng.toFixed(4)}`;
+      const list = (db.orders || []).filter(o => ['Ready for Pickup', 'Out for Delivery', 'Delivered'].includes(o.status));
+      document.getElementById('rider-orders-list').innerHTML = list.map(o => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><strong>${o.id} — ₹${o.total} (${o.payment})</strong>${statusBadge(o.status)}</div>
+          <div style="font-size:13px;margin:8px 0;"><strong>Customer:</strong> ${o.customer} (${o.phone})<br><strong>Address:</strong> ${o.address}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${o.status==='Ready for Pickup'?`<button class="btn btn-warning" onclick="updateOrderStatus('${o.id}','Out for Delivery')">Pick Up Order</button>`:''}
+            ${o.status==='Out for Delivery'?`<button class="btn btn-outline" onclick="updateOrderStatus('${o.id}','Delivered')">Mark Delivered</button>`:''}
+          </div>
+        </div>`).join('') || `<div class="card"><p style="color:var(--muted);">No pickup requests yet.</p></div>`;
+    }
+    function updateOrderStatus(id, status) {
+      const o = db.orders.find(x => x.id === id);
+      if (o) { o.status = status; saveDB(db); showToast(`Order ${id}: ${status}`); renderRider(); }
+    }
+    function shareRiderGPS() {
+      if (!navigator.geolocation) return showToast('GPS unsupported.');
+      navigator.geolocation.getCurrentPosition(pos => {
+        db.riderLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, updatedAt: new Date().toLocaleTimeString() };
+        saveDB(db); showToast('GPS shared!'); renderRider();
+      }, () => showToast('GPS permission denied.'));
+    }
+    function simulateGPS() {
+      db.riderLocation = { lat: db.riderLocation.lat + (Math.random()-0.5)*0.005, lng: db.riderLocation.lng + (Math.random()-0.5)*0.005, updatedAt: new Date().toLocaleTimeString() };
+      saveDB(db); showToast('GPS moved!'); renderRider();
+    }
+    renderRider();
+  </script>
+</body>
+</html>

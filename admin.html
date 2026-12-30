@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hello Ghar — Admin Dashboard</title>
+  <style>
+    :root {
+      --primary: #0c831f; --primary-dark: #096918; --accent: #f8cb46;
+      --danger: #d32f2f; --bg: #f4f6f8; --card: #ffffff;
+      --text: #1c1c1c; --muted: #666666; --border: #e0e0e0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .topbar {
+      position: sticky; top: 0; z-index: 1000; background: #111827; color: #fff;
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); }
+    .view { max-width: 1200px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .btn { background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-danger { background: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .sub-tabs { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; flex-wrap: wrap; }
+    .sub-tab { padding: 6px 12px; border-radius: 6px; background: #e5e7eb; cursor: pointer; font-size: 13px; font-weight: 600; }
+    .sub-tab.active { background: #111827; color: #fff; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f9fafb; font-weight: 700; }
+    .badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .b-pending { background: #fef3c7; color: #92400e; }
+    .b-ready { background: #e0e7ff; color: #3730a3; }
+    .b-out { background: #ffedd5; color: #9a3412; }
+    .b-delivered { background: #dcfce7; color: #166534; }
+    .b-oos { background: #fee2e2; color: #991b1b; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+    label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+    #toast { position: fixed; top: 64px; right: 16px; z-index: 2000; background: #111827; color: #fff; padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; display: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">🏠 Hello Ghar Admin</div>
+    <span style="font-size:12px;color:#9ca3af;">Store Owner Panel</span>
+  </div>
+  <div id="toast"></div>
+
+  <div class="view">
+    <div class="sub-tabs">
+      <div class="sub-tab active" onclick="switchAdminTab('orders', this)">Orders Queue</div>
+      <div class="sub-tab" onclick="switchAdminTab('inventory', this)">Inventory</div>
+      <div class="sub-tab" onclick="switchAdminTab('tickets', this)">Tickets</div>
+      <div class="sub-tab" onclick="switchAdminTab('settings', this)">Settings</div>
+    </div>
+
+    <div class="stats-grid" id="admin-stats"></div>
+
+    <div id="admin-orders">
+      <div class="card table-wrap">
+        <h3>Live Orders Management</h3>
+        <table>
+          <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="admin-orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="admin-inventory" style="display:none;">
+      <div class="card">
+        <h3>Add New Product</h3>
+        <div class="form-grid">
+          <div><label>Product Name</label><input id="inv-name" placeholder="Amul Butter 100g" /></div>
+          <div><label>Category</label><input id="inv-cat" placeholder="Dairy" /></div>
+          <div><label>MRP (₹)</label><input id="inv-mrp" type="number" placeholder="60" /></div>
+          <div><label>Selling Price (₹)</label><input id="inv-price" type="number" placeholder="55" /></div>
+          <div><label>Stock Qty</label><input id="inv-stock" type="number" placeholder="10" /></div>
+          <div><label>Image URL</label><input id="inv-img" placeholder="https://..." /></div>
+        </div>
+        <div style="margin-top:10px;"><button class="btn" onclick="addProduct()">+ Add Product</button></div>
+      </div>
+      <div class="card table-wrap">
+        <h3>All Inventory Items</h3>
+        <table>
+          <thead><tr><th>Image</th><th>Name</th><th>Price</th><th>Stock</th><th>Status</th><th>Quick Edit</th></tr></thead>
+          <tbody id="admin-inv-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="admin-tickets" style="display:none;">
+      <div class="card table-wrap">
+        <h3>Support Tickets</h3>
+        <table>
+          <thead><tr><th>Ticket</th><th>Order</th><th>Issue</th><th>Description</th><th>Phone</th><th>Action</th></tr></thead>
+          <tbody id="admin-tickets-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="admin-settings" style="display:none;">
+      <div class="card">
+        <h3>Store Settings</h3>
+        <div class="form-grid">
+          <div><label>Support Phone</label><input id="set-phone" /></div>
+          <div><label>Delivery Charge (₹)</label><input id="set-del-fee" type="number" /></div>
+          <div><label>Free Delivery Above (₹)</label><input id="set-free-del" type="number" /></div>
+        </div>
+        <div style="margin-top:12px;"><button class="btn" onclick="saveSettings()">Save Settings</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = 'hello_ghar_v2_db';
+    function loadDB() {
+      const raw = localStorage.getItem(DB_KEY);
+      if (!raw) return { settings: { ownerPhone: '+91 98765 00000', deliveryFee: 30, freeDeliveryAbove: 500 }, products: [], cart: [], orders: [], tickets: [], riderLocation: { lat: 26.0012, lng: 92.8511 } };
+      return JSON.parse(raw);
+    }
+    function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+    let db = loadDB();
+
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3000); }
+    function switchAdminTab(tab, el) {
+      ['orders','inventory','tickets','settings'].forEach(t => document.getElementById('admin-' + t).style.display = t === tab ? 'block' : 'none');
+      el.parentElement.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+      el.classList.add('active'); renderAdmin();
+    }
+    function statusBadge(s) {
+      const m = {'Pending':'b-pending','Ready for Pickup':'b-ready','Out for Delivery':'b-out','Delivered':'b-delivered'};
+      return `<span class="badge ${m[s]||'b-pending'}">${s}</span>`;
+    }
+    function renderAdmin() {
+      db = loadDB();
+      const rev = db.orders.reduce((s, o) => s + o.total, 0);
+      const pending = db.orders.filter(o => o.status === 'Pending').length;
+      const lowStock = db.products.filter(p => p.stock <= 2).length;
+      document.getElementById('admin-stats').innerHTML = `
+        <div class="stat-card"><div style="color:var(--muted);font-size:12px;">Total Orders</div><div class="stat-val">${db.orders.length}</div></div>
+        <div class="stat-card"><div style="color:var(--muted);font-size:12px;">Pending</div><div class="stat-val">${pending}</div></div>
+        <div class="stat-card"><div style="color:var(--muted);font-size:12px;">Revenue</div><div class="stat-val">₹${rev}</div></div>
+        <div class="stat-card"><div style="color:var(--muted);font-size:12px;">Low Stock</div><div class="stat-val">${lowStock}</div></div>`;
+
+      document.getElementById('admin-orders-tbody').innerHTML = db.orders.map(o => `
+        <tr><td><strong>${o.id}</strong></td><td>${o.customer}<br><small>${o.phone}</small></td>
+        <td>${o.items.map(i=>`${i.name} x${i.qty}`).join('<br>')}</td><td>₹${o.total}</td><td>${statusBadge(o.status)}</td>
+        <td>${o.status==='Pending'?`<button class="btn btn-sm" onclick="updateOrderStatus('${o.id}','Ready for Pickup')">Confirm</button>`:''} ${o.status!=='Delivered'?`<button class="btn btn-sm btn-outline" onclick="updateOrderStatus('${o.id}','Delivered')">Complete</button>`:''}</td></tr>`).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No orders yet.</td></tr>`;
+
+      document.getElementById('admin-inv-tbody').innerHTML = db.products.map(p => `
+        <tr><td><img src="${p.img}" style="width:42px;height:42px;object-fit:cover;border-radius:6px;" /></td>
+        <td><strong>${p.name}</strong><br><small>${p.cat}</small></td><td>₹${p.price}</td><td>${p.stock}</td>
+        <td>${p.isAvailable && p.stock>0?'<span class="badge b-delivered">Live</span>':'<span class="badge b-oos">Hidden</span>'}</td>
+        <td><button class="btn btn-sm btn-outline" onclick="adjustStock(${p.id},5)">+5</button> <button class="btn btn-sm btn-outline" onclick="adjustPrice(${p.id})">Price</button> <button class="btn btn-sm ${p.isAvailable?'btn-danger':'btn'}" onclick="toggleAvailability(${p.id})">${p.isAvailable?'Hide':'Show'}</button></td></tr>`).join('');
+
+      document.getElementById('admin-tickets-tbody').innerHTML = db.tickets.map(t => `
+        <tr><td>${t.id}</td><td>${t.orderId}</td><td>${t.type}</td><td>${t.desc}</td><td>${t.phone}</td>
+        <td>${t.status==='Open'?`<button class="btn btn-sm" onclick="resolveTicket('${t.id}')">Resolve</button>`:'Done'}</td></tr>`).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No tickets yet.</td></tr>`;
+
+      document.getElementById('set-phone').value = db.settings.ownerPhone;
+      document.getElementById('set-del-fee').value = db.settings.deliveryFee;
+      document.getElementById('set-free-del').value = db.settings.freeDeliveryAbove;
+    }
+    function updateOrderStatus(id, status) { const o = db.orders.find(x=>x.id===id); if(o){ o.status=status; saveDB(db); showToast(`Order ${id}: ${status}`); renderAdmin(); } }
+    function addProduct() {
+      const name = document.getElementById('inv-name').value.trim(), cat = document.getElementById('inv-cat').value.trim() || 'Daily Essentials';
+      const mrp = Number(document.getElementById('inv-mrp').value) || 0, price = Number(document.getElementById('inv-price').value) || mrp;
+      const stock = Number(document.getElementById('inv-stock').value) || 0, img = document.getElementById('inv-img').value.trim() || 'https://via.placeholder.com/200?text=Product';
+      if (!name || !price) return showToast('Enter name & price.');
+      db.products.unshift({ id: Date.now(), name, cat, mrp, price, stock, isAvailable: stock > 0, img });
+      saveDB(db); showToast(`Added ${name}!`); renderAdmin();
+    }
+    function adjustStock(id, d) { const p = db.products.find(x=>x.id===id); if(p){ p.stock=Math.max(0,p.stock+d); if(p.stock>0) p.isAvailable=true; saveDB(db); renderAdmin(); } }
+    function adjustPrice(id) { const p = db.products.find(x=>x.id===id); if(p){ const np=prompt(`Price for ${p.name}:`,p.price); if(np && !isNaN(np)){ p.price=Number(np); saveDB(db); renderAdmin(); } } }
+    function toggleAvailability(id) { const p = db.products.find(x=>x.id===id); if(p){ p.isAvailable=!p.isAvailable; saveDB(db); renderAdmin(); } }
+    function resolveTicket(id) { const t = db.tickets.find(x=>x.id===id); if(t){ t.status='Resolved'; saveDB(db); renderAdmin(); } }
+    function saveSettings() {
+      db.settings.ownerPhone = document.getElementById('set-phone').value.trim();
+      db.settings.deliveryFee = Number(document.getElementById('set-del-fee').value) || 0;
+      db.settings.freeDeliveryAbove = Number(document.getElementById('set-free-del').value) || 0;
+      saveDB(db); showToast('Settings saved!'); renderAdmin();
+    }
+    renderAdmin();
+  </script>
+</body>
+</html>
