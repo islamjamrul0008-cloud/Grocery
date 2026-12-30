@@ -97,6 +97,8 @@
               <option value="UPI (PhonePe / GPay)">UPI (PhonePe / GPay)</option>
             </select>
           </div>
+          <input type="text" id="chk-upi" placeholder= "Enter UPI ID" />
+          
         </div>
         <div style="margin-top:12px;"><button class="btn" onclick="placeOrder()">Place Order Now</button></div>
       </div>
@@ -140,7 +142,7 @@
   <script>
     const DB_KEY = 'hello_ghar_v2_db';
     const DEFAULT_DB = {
-      settings: { ownerPhone: '+91 98765 00000', deliveryFee: 30, freeDeliveryAbove: 500 },
+      settings: { ownerPhone: '+91 9082577520', deliveryFee: 30, freeDeliveryAbove: 500 },
       products: [
         { id: 1, name: 'Chakki Fresh Atta 5kg', cat: 'Daily Essentials', mrp: 240, price: 215, stock: 5, isAvailable: true, img: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=60' },
         { id: 2, name: 'Amtra Tea Gold 100g', cat: 'Daily Essentials', mrp: 60, price: 50, stock: 2, isAvailable: true, img: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=400&q=60' },
