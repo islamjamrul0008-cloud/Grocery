@@ -239,7 +239,9 @@
     const upiLink = 'upi://pay?pa=' + encodeURIComponent(upiID) + '&pn=' + encodeURIComponent(storeName) + '&am=' + totals.total + '&cu=INR';
 
     window.location.href = upiLink;
-  }
+          
+  }alert("Payment link copied: " + upiLink);
+
 
       const tabs = document.querySelectorAll('.sub-tab'); switchCustTab('orders', tabs[2]);
     }
