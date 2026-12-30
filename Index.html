@@ -173,6 +173,7 @@
     function goToCart() { const tabs = document.querySelectorAll('.sub-tab'); switchCustTab('cart', tabs[1]); }
     function renderCustomer() {
       db = loadDB();
+    
       document.getElementById('free-del-label').textContent = db.settings.freeDeliveryAbove;
       document.getElementById('store-phone-display').textContent = db.settings.ownerPhone;
       const cats = ['All', ...new Set(db.products.map(p => p.cat))];
@@ -229,6 +230,14 @@
       const totals = getCartTotals();
       const order = { id: 'HG-' + (1001 + db.orders.length), customer: name, phone, address: addr, payment: pay, items: [...db.cart], ...totals, status: 'Pending', createdAt: new Date().toLocaleTimeString() };
       db.orders.unshift(order); db.cart = []; saveDB(db); showToast(`Order ${order.id} placed!`);
+        if (order.payment === 'upi') {
+    const upiID = document.getElementById('chk-upi')?.value;
+    const storeName = 'My Grocery Store';
+    const amount = totals.total;
+    const upiLink = `upi://pay?pa=${encodeURIComponent(upiID)}&pn=${encodeURIComponent(storeName)}&am=${amount}&cu=INR`;
+    window.location.href = upiLink;
+  }
+
       const tabs = document.querySelectorAll('.sub-tab'); switchCustTab('orders', tabs[2]);
     }
     function statusBadge(s) {
