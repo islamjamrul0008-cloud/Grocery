@@ -233,18 +233,29 @@
       const order = { id: 'HG-' + (1001 + db.orders.length), customer: name, phone, address: addr, payment: pay, items: [...db.cart], ...totals, status: 'Pending', createdAt: new Date().toLocaleTimeString() };
       db.orders.unshift(order); db.cart = []; saveDB(db); showToast(`Order ${order.id} placed!`);
   
-     if (order.payment.includes('UPI')) {
-  const upiId = document.getElementById('chk-upi')?.value;
+if (order.payment.includes('UPI')) {
+  const upiId = document.getElementById('chk-upi')?.value || '';
   const storeName = 'My Grocery Store';
   const amount = totals.total;
   const upiLink = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + encodeURIComponent(storeName) + "&am=" + encodeURIComponent(amount) + "&cu=INR";
 
-  showToast("Opening UPI app...");
-  setTimeout(() => {
-    window.location.href = upiLink;
-  }, 500);
+  const oldBtn = document.getElementById('upi-pay-overlay');
+  if (oldBtn) oldBtn.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'upi-pay-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;';
+  overlay.innerHTML = `
+    <div style="background:#fff;padding:20px;border-radius:12px;text-align:center;max-width:300px;width:90%;">
+      <h3 style="margin:0 0 10px;">Complete UPI Payment</h3>
+      <p style="margin:0 0 16px;">Amount: ₹${amount}</p>
+      <a href="${upiLink}" style="display:block;background:#0c831f;color:#fff;padding:12px;border-radius:8px;text-decoration:none;font-weight:700;margin-bottom:10px;">Pay via UPI</a>
+      <button onclick="document.getElementById('upi-pay-overlay').remove()" style="background:#eee;border:none;padding:10px;border-radius:8px;width:100%;">Close</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
 }
-     
+
   
 
 
