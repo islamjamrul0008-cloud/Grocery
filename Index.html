@@ -177,70 +177,23 @@
       db = loadDB();
     
       document.getElementById('free-del-label').textContent = db.settings.freeDeliveryAbove;
-      document.getElementById('store-phone-display').textContent = db.settings.ownerPhone;
-      const cats = ['All', ...new Set(db.products.map(p => p.cat))];
-      document.getElementById('cust-cats').innerHTML = cats.map(c => `<div class="pill ${activeCat===c?'active':''}" onclick="activeCat='${c}';renderCustomer()">${c}</div>`).join('');
-      renderCustomerProducts(); renderCart(); renderCustomerOrders(); renderCustomerTickets(); updateFloatCart();
-    }
-    function renderCustomerProducts() {
-      const q = (document.getElementById('cust-search').value || '').toLowerCase();
-      const list = db.products.filter(p => (activeCat === 'All' || p.cat === activeCat) && (p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q)));
-      document.getElementById('cust-grid').innerHTML = list.map(p => {
-        const out = !p.isAvailable || p.stock <= 0;
-        const inCart = db.cart.find(c => c.id === p.id);
-        return `<div class="p-card ${out?'oos':''}">
-          <div><img class="p-img" src="${p.img || 'https://via.placeholder.com/200?text=No+Image'}" alt="${p.name}" /><div class="p-name">${p.name}</div><div class="p-meta">${p.cat} • Stock: ${p.stock}</div></div>
-          <div class="p-price-row"><div><span class="p-price">₹${p.price}</span> ${p.mrp > p.price ? `<span class="p-mrp">₹${p.mrp}</span>` : ''}</div>
-          ${out ? `<span class="badge b-oos">OOS</span>` : inCart ? `<div class="qty-box"><button onclick="changeCart(${p.id},-1)">-</button><span>${inCart.qty}</span><button onclick="changeCart(${p.id},1)">+</button></div>` : `<button class="btn btn-sm" onclick="changeCart(${p.id},1)">Add +</button>`}
-          </div></div>`;
-      }).join('');
-    }
-    function changeCart(pid, delta) {
-      const p = db.products.find(x => x.id === pid); if (!p) return;
-      const idx = db.cart.findIndex(c => c.id === pid);
-      if (idx === -1 && delta > 0) { if (p.stock < 1) return showToast('Out of stock!'); db.cart.push({ id: p.id, name: p.name, price: p.price, qty: 1 }); }
-      else if (idx !== -1) {
-        const nextQty = db.cart[idx].qty + delta;
-        if (nextQty > p.stock) return showToast(`Only ${p.stock} left!`);
-        if (nextQty <= 0) db.cart.splice(idx, 1); else db.cart[idx].qty = nextQty;
-      }
-      saveDB(db); renderCustomer();
-    }
-    function getCartTotals() {
-      const subtotal = db.cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const delFee = (subtotal === 0 || subtotal >= db.settings.freeDeliveryAbove) ? 0 : db.settings.deliveryFee;
-      return { subtotal, delFee, total: subtotal + delFee };
-    }
-    function updateFloatCart() {
-      const count = db.cart.reduce((s, i) => s + i.qty, 0), { total } = getCartTotals();
-      const fc = document.getElementById('float-cart');
-      fc.style.display = count > 0 ? 'flex' : 'none';
-      document.getElementById('float-cart-info').textContent = `${count} item(s) | ₹${total}`;
-    }
-    function renderCart() {
-      const c = document.getElementById('cart-items-container');
-      if (!db.cart.length) { c.innerHTML = `<p style="color:var(--muted);">Your cart is empty.</p>`; return; }
-      const { subtotal, delFee, total } = getCartTotals();
-      c.innerHTML = db.cart.map(i => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><div><strong>${i.name}</strong> x${i.qty}</div><div><strong>₹${i.price*i.qty}</strong> <button class="btn btn-sm btn-outline" onclick="changeCart(${i.id},-1)">-</button> <button class="btn btn-sm btn-outline" onclick="changeCart(${i.id},1)">+</button></div></div>`).join('') +
-      `<div style="margin-top:10px;font-size:14px;"><div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${subtotal}</span></div><div style="display:flex;justify-content:space-between;"><span>Delivery</span><span>${delFee===0?'FREE':'₹'+delFee}</span></div><div style="display:flex;justify-content:space-between;font-weight:800;font-size:16px;margin-top:6px;"><span>Total</span><span>₹${total}</span></div></div>`;
-    }
-    function placeOrder() {
-      if (!db.cart.length) return showToast('Cart is empty!');
-      const name = document.getElementById('chk-name').value.trim(), phone = document.getElementById('chk-phone').value.trim(), addr = document.getElementById('chk-addr').value.trim(), pay = document.getElementById('chk-pay').value;
-      if (!name || !phone || !addr) return showToast('Please fill all details.');
-      db.cart.forEach(item => { const p = db.products.find(x => x.id === item.id); if (p) { p.stock = Math.max(0, p.stock - item.qty); if (p.stock === 0) p.isAvailable = false; } });
-      const totals = getCartTotals();
-      const order = { id: 'HG-' + (1001 + db.orders.length), customer: name, phone, address: addr, payment: pay, items: [...db.cart], ...totals, status: 'Pending', createdAt: new Date().toLocaleTimeString() };
-      db.orders.unshift(order); db.cart = []; saveDB(db); showToast(`Order ${order.id} placed!`);
-  
 if (order.payment.includes('UPI')) {
-  const upiId = document.getElementById('chk-upi')?.value || '';
-  const storeName = 'My Grocery Store';
-  const amount = totals.total;
-  const upiLink = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + encodeURIComponent(storeName) + "&am=" + encodeURIComponent(amount) + "&cu=INR";
+    const amount = totals.total;
+    const upiUri = `upi://pay?pa=merchant@upi&am=${amount}&cu=INR&tn=Order`;
 
-  const oldBtn = document.getElementById('upi-pay-overlay');
-  if (oldBtn) oldBtn.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'upi-pay-overlay';
+    overlay.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center;';
+
+    overlay.innerHTML = `
+        <div style="background: #fff; padding: 24px; border-radius: 8px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+            <p style="margin: 0 0 16px; font-weight: bold;">Complete Your Payment</p>
+            <a href="${upiUri}" style="display: inline-block; background: #28a745; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Pay via UPI</a>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+}
 
   const overlay = document.createElement('div');
   overlay.id = 'upi-pay-overlay';
