@@ -232,15 +232,19 @@
       const totals = getCartTotals();
       const order = { id: 'HG-' + (1001 + db.orders.length), customer: name, phone, address: addr, payment: pay, items: [...db.cart], ...totals, status: 'Pending', createdAt: new Date().toLocaleTimeString() };
       db.orders.unshift(order); db.cart = []; saveDB(db); showToast(`Order ${order.id} placed!`);
-        if (order.payment === 'upi') {
-    const upiID = document.getElementById('chk-upi')?.value;
-    const storeName = 'My Grocery Store';
-    const amount = totals.total;
-    const upiLink = 'upi://pay?pa=' + encodeURIComponent(upiID) + '&pn=' + encodeURIComponent(storeName) + '&am=' + totals.total + '&cu=INR';
-          
-alert("Payment link copied: " + upiLink);
+  
+     if (order.payment.includes('UPI')) {
+  const upiId = document.getElementById('chk-upi')?.value;
+  const storeName = 'My Grocery Store';
+  const amount = totals.total;
+  const upiLink = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + encodeURIComponent(storeName) + "&am=" + encodeURIComponent(amount) + "&cu=INR";
+
+  showToast("Opening UPI app...");
+  setTimeout(() => {
     window.location.href = upiLink;
-          
+  }, 500);
+}
+     
   
 
 
